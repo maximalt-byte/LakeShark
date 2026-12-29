@@ -1,0 +1,103 @@
+## Hardware
+
+- Device: LilyGO T-Display P4 V1
+- Radio: SX1262 (400-520 MHz)
+- Firmware: LakeShark
+- Network: Built-in RJ45 Ethernet connected to a Telia router
+- ESP32-C6: Factory firmware, ESP-Hosted connection currently unavailable
+
+## Problem
+
+The built-in Ethernet port does not work in LakeShark.
+
+The same device and Ethernet cable previously worked with Aether firmware, providing a working internet connection.
+
+However, LakeShark appears to use the USB Ethernet backend instead of the onboard Ethernet controller.
+
+## Terminal output
+
+Running `eth` shows:
+
+eth: off link=down speed=0M ip=0.0.0.0
+eth: mac=00:00:00:00:00:00
+eth: usb: no adapter on the USB host port (CDC-ECM or RNDIS)
+
+Running:
+
+eth on
+
+Returns:
+
+eth: ESP_OK
+
+However, Ethernet still does not establish a connection or obtain an IP address.
+
+## Source code findings
+
+I investigated the LakeShark source code.
+
+The file:
+
+main/ls_eth.c
+
+Already contains native Ethernet support for the T-Display P4 using:
+
+CONFIG_LS_TDP4_ETH
+
+There is also an existing configuration:
+
+boards/t_display_p4_eth.defaults
+
+Which enables:
+
+CONFIG_LS_TDP4_ETH=y
+
+However, the standard T-Display P4 GitHub Actions build uses:
+
+boards/t_display_p4.defaults
+
+Without the Ethernet configuration overlay.
+
+This may explain why the firmware selects the USB Ethernet backend.
+
+## Requested fix
+
+Could you please:
+
+1. Enable native RJ45 Ethernet support for the LilyGO T-Display P4 V1.
+2. Add a dedicated Ethernet-enabled firmware build to GitHub Actions.
+3. Ensure DHCP works with the onboard IP101GRI Ethernet controller.
+4. Verify that `eth on` activates the built-in RJ45 interface.
+5. Preserve SX1262 LoRa, USB host and other existing functionality.
+6. Make the Ethernet-enabled firmware available as a downloadable build.
+
+## CHAT application
+
+LakeShark also has a CHAT application.
+
+Currently, it displays:
+
+"Connect Wi-Fi in Settings to activate chatrooms."
+
+Would it be possible to allow CHAT to use Ethernet instead of requiring Wi-Fi?
+
+This would be especially useful when the ESP32-C6 coprocessor is unavailable.
+
+Ideally, CHAT should work over any compatible IP network interface, including Ethernet.
+
+## Expected result
+
+With an Ethernet cable connected:
+
+- Ethernet link becomes active.
+- DHCP assigns a local IP address.
+- Internet access works without ESP32-C6.
+- CHAT can use Ethernet if its protocol supports it.
+
+## Additional information
+
+I would prefer to keep LakeShark installed instead of returning to Aether.
+
+The onboard Ethernet hardware previously worked with Aether, so this appears to be a firmware configuration or driver issue.
+
+Thank you for developing LakeShark!
