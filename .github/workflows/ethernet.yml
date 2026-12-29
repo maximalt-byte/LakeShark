@@ -1,0 +1,856 @@
+YOU ARE WORKING AS A SENIOR EMBEDDED FIRMWARE ENGINEER,
+ESP-IDF SPECIALIST, AND GITHUB ACTIONS CI/CD ENGINEER.
+
+YOUR TASK IS TO FULLY INVESTIGATE, REPAIR, BUILD, AND VALIDATE
+MY LAKESHARK FORK.
+
+DO NOT SIMPLY EXPLAIN THE ERRORS.
+
+YOU MUST INSPECT THE REPOSITORY, IDENTIFY THE ACTUAL ROOT
+CAUSES, MODIFY THE NECESSARY FILES, RUN THE RELEVANT CHECKS,
+AND PRODUCE A PULL REQUEST CONTAINING THE FIXES.
+
+============================================================
+1. REPOSITORY INFORMATION
+============================================================
+
+GitHub repository:
+https://github.com/maximalt-byte/LakeShark
+
+Repository owner:
+maximalt-byte
+
+Repository:
+LakeShark
+
+Base branch:
+main
+
+Relevant commit:
+faf1754
+
+Target hardware:
+LilyGO T-Display P4 V1
+
+Main processor:
+ESP32-P4
+
+Radio:
+SX1262, 400-520 MHz variant
+
+Networking:
+Built-in RJ45 Ethernet
+
+Wi-Fi/Bluetooth coprocessor:
+ESP32-C6
+
+Development framework:
+ESP-IDF
+
+IMPORTANT:
+
+The ESP32-C6 coprocessor currently does not establish
+a working ESP-Hosted connection in LakeShark.
+
+Do not modify, erase, or flash the ESP32-C6 firmware.
+
+The primary objective is to make native Ethernet work
+on the ESP32-P4 without depending on the ESP32-C6.
+
+============================================================
+2. CURRENT GITHUB ACTIONS FAILURES
+============================================================
+
+The following failures have been observed:
+
+FAILURE 1:
+
+Workflow:
+lint-board-rule.yml
+
+Job:
+no-board-ifdefs-outside-board-dir
+
+Result:
+FAILED
+
+Exit code:
+1
+
+FAILURE 2:
+
+Workflow:
+build-matrix.yml
+
+Job:
+t-display-p4
+
+Result:
+FAILED
+
+Exit code:
+2
+
+FAILURE 3:
+
+Workflow:
+build-matrix.yml
+
+Job:
+t-display-p4-tft
+
+Result:
+FAILED
+
+Exit code:
+2
+
+ADDITIONAL WARNINGS:
+
+GitHub Actions reports Node.js 20 deprecation warnings.
+
+Affected actions may include:
+
+actions/checkout@v4
+actions/upload-artifact@v4
+
+These warnings must be investigated separately from the
+actual firmware compilation failures.
+
+Do not assume the warnings caused the build failures.
+
+============================================================
+3. MANDATORY INITIAL INVESTIGATION
+============================================================
+
+Before modifying code:
+
+1. Inspect the latest failed workflow runs.
+
+2. Download or read the complete job logs.
+
+3. Identify the first actual error in every failing job.
+
+4. Distinguish between:
+   - YAML configuration errors
+   - ESP-IDF configuration errors
+   - C compiler errors
+   - CMake errors
+   - Linker errors
+   - Missing dependencies
+   - Missing patch files
+   - Invalid board configuration
+   - Partition size errors
+   - Artifact upload errors
+   - GitHub Actions deprecation warnings
+
+5. Record the exact error messages.
+
+6. Identify the responsible source files.
+
+7. Identify the exact failing line numbers.
+
+8. Compare the fork against the upstream LakeShark
+   repository.
+
+9. Determine whether failures were introduced by
+   changes in the fork or already exist upstream.
+
+10. Produce a short root-cause report before implementing
+    the fixes.
+
+Do not invent error messages.
+
+Do not claim that an error has been fixed unless the
+corresponding check has passed.
+
+============================================================
+4. FIX THE BOARD LINT FAILURE
+============================================================
+
+Failing workflow:
+
+lint-board-rule.yml
+
+Failing job:
+
+no-board-ifdefs-outside-board-dir
+
+Investigate the implementation of this lint rule.
+
+Determine which source files violate the rule.
+
+Check whether board-specific preprocessor directives
+have been introduced outside the permitted directories.
+
+Possible patterns to investigate include:
+
+#ifdef CONFIG_...
+#if defined(CONFIG_...)
+#if CONFIG_...
+
+Do not blindly remove these directives.
+
+Instead:
+
+1. Determine what the lint rule actually prohibits.
+
+2. Identify each violating file and line.
+
+3. Determine the intended board abstraction.
+
+4. Move board-specific behavior into the appropriate
+   board configuration or board implementation layer.
+
+5. Preserve existing functionality.
+
+6. Avoid duplicating board-specific logic.
+
+7. Keep generic components independent of board-specific
+   implementation details where appropriate.
+
+8. Do not disable the lint workflow.
+
+9. Do not remove the lint rule.
+
+10. Do not suppress the error without fixing its cause.
+
+Run the lint workflow again.
+
+The job must complete successfully.
+
+============================================================
+5. FIX THE T-DISPLAY P4 BUILD
+============================================================
+
+Failing job:
+
+t-display-p4
+
+Investigate:
+
+.github/workflows/build-matrix.yml
+
+Inspect the exact build command used by the upstream
+project and the fork.
+
+Verify:
+
+- Correct ESP-IDF version
+- Correct ESP32-P4 target
+- Correct board configuration
+- Correct component dependencies
+- Correct CMake configuration
+- Correct partition table
+- Correct compiler toolchain
+- Correct patch application
+- Correct artifact paths
+
+Inspect:
+
+boards/t_display_p4.defaults
+
+Determine whether the build uses the correct configuration.
+
+Do not modify unrelated board profiles.
+
+Fix all actual compiler, configuration, and linker errors.
+
+Preserve:
+
+- Display support
+- Touchscreen support
+- SX1262 radio support
+- LoRa functionality
+- USB host functionality
+- Existing LakeShark applications
+- Terminal functionality
+
+Do not remove functionality merely to make the
+firmware compile.
+
+============================================================
+6. FIX THE T-DISPLAY P4 TFT BUILD
+============================================================
+
+Failing job:
+
+t-display-p4-tft
+
+Investigate its exact board configuration.
+
+Compare the failing TFT build with the standard
+T-Display P4 build.
+
+Determine whether both failures share the same root cause.
+
+If they share a root cause, implement one proper fix.
+
+If they have different causes, fix each independently.
+
+Do not copy configuration settings between variants
+without verifying hardware compatibility.
+
+Run both builds after applying changes.
+
+Both must complete successfully.
+
+============================================================
+7. FIX ESP-IDF PATCH HANDLING
+============================================================
+
+Inspect the repository's documented ESP-IDF setup.
+
+Inspect the existing upstream GitHub Actions workflows.
+
+Inspect the following files if present:
+
+bench/patch-idf.ps1
+bench/IDF554.md
+
+Identify the actual ESP-IDF version required by
+the current repository revision.
+
+The existing Ethernet workflow requests:
+
+ESP-IDF v5.5.4
+
+Verify that this version is compatible with the
+repository and its required patches.
+
+IMPORTANT:
+
+The Ethernet workflow currently contains logic
+similar to:
+
+for patch in "$PWD"/bench/patches/esp-idf-v5.5.4-*.patch; do
+    git -C "$IDF_PATH" apply "$patch"
+done
+
+This code must be reviewed.
+
+Potential problems include:
+
+- Incorrect patch directory
+- Incorrect filename pattern
+- Missing patch files
+- Already applied patches
+- Incompatible ESP-IDF revision
+- Incorrect patch application order
+- Missing Git repository metadata
+- Shell glob matching no files
+
+Do not assume any of these is the actual failure
+without examining the logs and repository.
+
+Use the project's verified patching procedure.
+
+Ensure patch application is deterministic.
+
+Ensure patch failures are clearly reported.
+
+Do not silently ignore required patch failures.
+
+Do not apply patches multiple times unnecessarily.
+
+============================================================
+8. CREATE A PROPER ETHERNET EDITION
+============================================================
+
+I want a dedicated firmware variant named:
+
+LakeShark Ethernet Edition
+
+Hardware target:
+
+LilyGO T-Display P4 V1
+
+The firmware must use the board's native RJ45 Ethernet.
+
+It must not require an external USB-Ethernet adapter.
+
+Inspect:
+
+main/ls_eth.c
+
+Inspect:
+
+boards/t_display_p4_eth.defaults
+
+The repository already contains configuration support
+for native T-Display P4 Ethernet.
+
+The relevant configuration is:
+
+CONFIG_LS_TDP4_ETH=y
+
+Verify that this configuration activates the correct
+native Ethernet implementation.
+
+Check whether the USB Ethernet backend is selected
+instead.
+
+Inspect:
+
+CONFIG_LS_USB_ETH
+
+Ensure the intended Ethernet backend is selected
+consistently.
+
+Do not disable USB host functionality unnecessarily.
+
+The USB host and Ethernet backend configuration must
+be handled according to the actual hardware design.
+
+============================================================
+9. ETHERNET HARDWARE REQUIREMENTS
+============================================================
+
+Investigate the native Ethernet implementation for:
+
+- ESP32-P4 Ethernet MAC
+- IP101GRI Ethernet PHY
+- PHY reset handling
+- XL9535 GPIO expander
+- RMII configuration
+- PHY address
+- Clock configuration
+- DMA configuration
+- Ethernet initialization
+- DHCP
+- Network interface registration
+- Link status reporting
+
+Do not invent hardware pin assignments.
+
+Use verified LilyGO board definitions and existing
+LakeShark hardware configuration.
+
+The firmware should support:
+
+1. Enabling Ethernet.
+2. Disabling Ethernet.
+3. Detecting physical cable connection.
+4. Detecting link speed.
+5. Obtaining an IP address through DHCP.
+6. Reporting the assigned IP address.
+7. Reporting the gateway.
+8. Reporting the network mask.
+9. Reporting Ethernet link state.
+10. Recovering from cable disconnection.
+
+These requirements must be implemented using the
+existing project architecture.
+
+============================================================
+10. FIX ETHERNET TERMINAL COMMANDS
+============================================================
+
+The current firmware previously produced:
+
+eth: off link=down speed=0M ip=0.0.0.0
+
+eth: mac=00:00:00:00:00:00
+
+eth: usb: no adapter on the USB host port
+(CDC-ECM or RNDIS)
+
+Running:
+
+eth on
+
+Returned:
+
+eth: ESP_OK
+
+However, the device did not obtain an IP address.
+
+Investigate why the native Ethernet interface was
+not selected or initialized.
+
+The new Ethernet Edition should support the existing
+terminal commands where implemented:
+
+eth
+
+eth on
+
+eth off
+
+eth phy
+
+Verify the actual supported command syntax.
+
+Do not invent terminal commands.
+
+Expected behavior:
+
+When a working Ethernet cable is connected to a
+router with DHCP enabled, the device should attempt
+to establish a physical link and obtain an IP address.
+
+If initialization fails, the terminal should provide
+a meaningful error message.
+
+Do not report ESP_OK as proof that internet access
+is working.
+
+Distinguish between:
+
+- Initialization success
+- Physical Ethernet link
+- DHCP success
+- Local network connectivity
+- Internet connectivity
+
+============================================================
+11. FIX THE ETHERNET GITHUB WORKFLOW
+============================================================
+
+Existing file:
+
+.github/workflows/lakeshark-ethernet.yml
+
+This file was introduced in commit:
+
+faf1754
+
+Inspect its complete contents.
+
+Compare its implementation with the existing
+upstream build-matrix workflow.
+
+Reuse the project's established build process
+wherever possible.
+
+Do not introduce a completely separate build
+environment unless necessary.
+
+Create a dedicated build job for:
+
+t-display-p4-ethernet
+
+The build must use the correct combination of
+configuration files.
+
+Expected configuration layers, subject to verification:
+
+sdkconfig.defaults
+boards/t_display_p4.defaults
+boards/t_display_p4_eth.defaults
+
+Verify the correct ordering.
+
+Ensure Ethernet-specific settings override the
+standard board configuration where intended.
+
+Ensure the ESP32-P4 target is configured correctly.
+
+Ensure the build directory is clean.
+
+Ensure stale sdkconfig files cannot override
+the intended configuration.
+
+Ensure the workflow fails when compilation fails.
+
+Ensure the workflow fails when required firmware
+artifacts are missing.
+
+============================================================
+12. VERIFY THE FIRMWARE CONFIGURATION
+============================================================
+
+After configuring the Ethernet build:
+
+Inspect the generated sdkconfig.
+
+Verify that:
+
+CONFIG_LS_TDP4_ETH=y
+
+is present.
+
+Verify the effective value of:
+
+CONFIG_LS_USB_ETH
+
+Check for conflicting configuration options.
+
+Verify that the correct Ethernet source files
+are included in the build.
+
+Verify that the native Ethernet backend is compiled.
+
+Do not rely only on the presence of a defaults file.
+
+The generated configuration is the authoritative
+source for the selected build options.
+
+============================================================
+13. VERIFY PARTITION LAYOUT
+============================================================
+
+The device currently runs Aether firmware.
+
+LakeShark may use a different partition layout.
+
+Inspect the partition table used by LakeShark.
+
+Verify:
+
+- Bootloader configuration
+- Partition table
+- Application partition
+- OTA metadata if applicable
+- Application binary size
+- Flash capacity
+- Required data partitions
+
+Ensure the firmware fits within its application
+partition.
+
+Do not reduce the partition size blindly.
+
+Do not remove required partitions without understanding
+their purpose.
+
+Do not assume Aether flash addresses are compatible
+with LakeShark.
+
+Do not flash the device automatically.
+
+============================================================
+14. PRODUCE COMPLETE FIRMWARE ARTIFACTS
+============================================================
+
+After a successful Ethernet build, upload all
+required files as GitHub Actions artifacts.
+
+Include the generated files required for a complete
+ESP32-P4 installation.
+
+These may include:
+
+- Application binary
+- Bootloader binary
+- Partition table binary
+- OTA initialization data if required
+- flasher_args.json
+- Build configuration
+- Firmware version information
+
+Use the actual filenames generated by ESP-IDF.
+
+Do not assume the application is named lakeshark.bin.
+
+Verify the generated files exist before uploading.
+
+Configure artifact upload to fail if required files
+are missing.
+
+Use a clear artifact name:
+
+LakeShark-Ethernet-TDisplayP4-V1
+
+Do not create a release unless the required builds
+and validation checks pass.
+
+============================================================
+15. INVESTIGATE CHAT OVER ETHERNET
+============================================================
+
+LakeShark contains a CHAT application.
+
+On my device it displayed:
+
+Connect Wi-Fi in Settings to activate chatrooms.
+
+The device also reported that no Wi-Fi listener
+was available.
+
+I want to investigate whether CHAT can communicate
+over native Ethernet.
+
+Inspect the actual CHAT implementation.
+
+Determine whether CHAT uses:
+
+- Standard TCP/IP networking
+- UDP networking
+- Local network discovery
+- Wi-Fi-specific APIs
+- Wi-Fi radio functionality
+- A combination of these mechanisms
+
+Do not assume Ethernet can replace Wi-Fi automatically.
+
+If CHAT uses standard IP networking, investigate
+whether it can use the active Ethernet interface.
+
+If CHAT depends on Wi-Fi-specific radio functions,
+document those limitations.
+
+Avoid breaking existing Wi-Fi CHAT functionality.
+
+Do not mark CHAT-over-Ethernet as working until
+it has been implemented and validated.
+
+============================================================
+16. PRESERVE EXISTING FEATURES
+============================================================
+
+Do not break:
+
+- SX1262 LoRa
+- Sub-GHz functionality
+- Display
+- Touch input
+- Terminal
+- USB host
+- Existing radio tools
+- Existing applications
+- Standard T-Display P4 build
+- TFT build
+- Other supported boards
+
+Do not make broad unrelated changes.
+
+Keep changes minimal, maintainable, and compatible
+with the upstream architecture.
+
+============================================================
+17. FIX GITHUB ACTIONS WARNINGS
+============================================================
+
+Investigate the Node.js 20 deprecation warnings.
+
+Determine which GitHub Actions versions cause them.
+
+Update actions to supported versions when compatible.
+
+Check:
+
+actions/checkout
+actions/upload-artifact
+actions/download-artifact
+actions/setup-python
+
+Only update actions actually used by the workflows.
+
+Verify compatibility with the current GitHub runners.
+
+Do not change firmware dependencies merely to
+eliminate GitHub Actions warnings.
+
+Do not confuse deprecation warnings with compilation
+errors.
+
+============================================================
+18. MANDATORY VALIDATION
+============================================================
+
+Run all relevant checks.
+
+Required:
+
+1. Board lint workflow
+2. Standard T-Display P4 build
+3. T-Display P4 TFT build
+4. T-Display P4 Ethernet Edition build
+
+Additionally:
+
+5. Verify generated sdkconfig.
+6. Verify Ethernet backend selection.
+7. Verify firmware size.
+8. Verify partition compatibility.
+9. Verify required firmware artifacts.
+10. Check that existing board builds are not broken.
+
+If a check fails:
+
+- Read its actual logs.
+- Identify the first meaningful error.
+- Correct the underlying problem.
+- Run the check again.
+
+Do not hide failures.
+
+Do not disable tests to obtain a green status.
+
+Do not fabricate successful test results.
+
+============================================================
+19. HARDWARE TEST LIMITATIONS
+============================================================
+
+GitHub Actions cannot prove that Ethernet works
+on my physical T-Display P4.
+
+Clearly separate:
+
+A. Source code verification
+B. Successful compilation
+C. Static configuration validation
+D. Hardware testing
+
+Only report hardware functionality as verified
+after actual hardware testing.
+
+Provide a short hardware test procedure using
+the existing LakeShark terminal commands.
+
+============================================================
+20. FINAL DELIVERABLE
+============================================================
+
+Create a pull request targeting:
+
+maximalt-byte/LakeShark
+
+Base branch:
+
+main
+
+Suggested pull request title:
+
+Fix T-Display P4 CI failures and add native Ethernet Edition
+
+The pull request must contain:
+
+1. Actual source code fixes.
+2. Corrected workflow configuration.
+3. Native Ethernet build configuration.
+4. Updated documentation.
+5. Complete firmware artifact generation.
+6. Validation results.
+7. Remaining known limitations.
+
+Include a clear summary explaining:
+
+- What caused the lint failure.
+- What caused the standard P4 build failure.
+- What caused the TFT build failure.
+- What was wrong with the Ethernet workflow.
+- Which files were modified.
+- Which checks now pass.
+- Which checks still fail.
+- Whether CHAT-over-Ethernet is implemented.
+- Which hardware tests remain necessary.
+
+IMPORTANT FINAL INSTRUCTION:
+
+Do not stop after identifying the problems.
+
+Implement the fixes that can be verified.
+
+Do not claim success until the relevant GitHub Actions
+jobs have passed.
+
+Do not flash any firmware automatically.
+
+Do not modify ESP32-C6 firmware.
+
+Prioritize a clean, reproducible, working
+LakeShark Ethernet Edition for the LilyGO
+T-Display P4 V1.
