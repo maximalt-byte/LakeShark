@@ -1,0 +1,106 @@
+Fix my LakeShark fork and its failing GitHub Actions.
+
+Repository:
+maximalt-byte/LakeShark
+
+Branch:
+main
+
+Target hardware:
+LilyGO T-Display P4 V1
+SX1262 400-520 MHz
+Built-in RJ45 Ethernet
+
+IMPORTANT:
+Inspect the actual repository files and failed GitHub Actions
+logs before changing anything.
+
+CURRENT FAILURES:
+
+1. lint-board-rule.yml
+   no-board-ifdefs-outside-board-dir
+   Exit code 1
+
+2. build-matrix.yml
+   t-display-p4
+   Exit code 2
+
+3. build-matrix.yml
+   t-display-p4-tft
+   Exit code 2
+
+4. Node.js 20 deprecation warnings
+
+ETHERNET WORKFLOW:
+
+File:
+.github/workflows/lakeshark-ethernet.yml
+
+This workflow was added in commit faf1754.
+
+Inspect and correct the ESP-IDF patch application logic.
+
+Verify the actual patch directory and filenames.
+
+Do not assume that these files exist:
+
+bench/patches/esp-idf-v5.5.4-*.patch
+
+Use the same verified ESP-IDF setup and patch procedure
+as the upstream LakeShark build workflow.
+
+ETHERNET CONFIGURATION:
+
+Use the existing configuration:
+
+boards/t_display_p4_eth.defaults
+
+Enable:
+
+CONFIG_LS_TDP4_ETH=y
+
+Ensure that the native T-Display P4 Ethernet backend
+is selected instead of USB Ethernet.
+
+REQUIRED FIXES:
+
+1. Read the complete failed workflow logs.
+2. Identify the exact compiler and lint errors.
+3. Fix the underlying problems.
+4. Do not disable lint checks.
+5. Fix both T-Display P4 firmware builds.
+6. Correct the Ethernet workflow.
+7. Verify ESP-IDF version compatibility.
+8. Update deprecated GitHub Actions dependencies
+   where compatible.
+9. Preserve LoRa, display, touch and USB functionality.
+10. Keep ESP32-C6 firmware unchanged.
+11. Verify the generated firmware fits its partition.
+12. Upload complete flash artifacts.
+
+VALIDATION:
+
+Run:
+- Board lint
+- T-Display P4 build
+- T-Display P4 TFT build
+- T-Display P4 Ethernet Edition build
+
+If any build fails, inspect its logs and fix the
+underlying error before reporting success.
+
+Do not claim that physical Ethernet or CHAT functionality
+has been tested without hardware verification.
+
+DELIVERABLE:
+
+Create a pull request containing the actual fixes.
+
+Include:
+- Root cause of each failure
+- Files changed
+- Build results
+- Remaining limitations
+
+Do not just explain the solution.
+Implement and validate the changes.
