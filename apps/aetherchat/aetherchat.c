@@ -132,6 +132,7 @@ static void enter(void) {
     for (int i = 0; i < NCLI; i++) c[i].fd = -1;
     dlg = -1; scroll = 0; typed[0] = note[0] = 0; new_pin();
     lfd = -1;
+    snprintf(note, sizeof note, "TAP HERE TO START SERVER");
     lap_keep_awake(true);
 }
 
@@ -145,7 +146,6 @@ static void draw(void) {
     int w = lap_cols(), rows = lap_rows(), y = rows - 4, v = 0, skip;
     uint8_t n = LAP_ATTR(LAP_WHITE, LAP_BLACK), g = LAP_ATTR(LAP_GREEN | LAP_BRIGHT, LAP_BLACK);
     char s[96];
-    if (lfd == -1 && lap_millis() > 1000) lfd = lap_tcp_listen(8080);
     serve();
     if (dirty) save();
     if (dlg >= 0) {
@@ -187,6 +187,7 @@ static void draw(void) {
 }
 
 static bool touch(int col, int row) {
+    if (row < 4 && lfd == -1) { note[0] = 0; lfd = lap_tcp_listen(8080); return true; }
     if (row < lap_rows() - 3) return false;
     if (col >= lap_cols() - 12) new_pin(); else write_msg();
     return true;
