@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         usb = new RadioButton(this); usb.setText("USB-C"); usb.setId(View.generateViewId());
         RadioButton eth = new RadioButton(this); eth.setText("Ethernet"); eth.setId(View.generateViewId());
         mode.addView(usb); mode.addView(eth); root.addView(mode);
-        host = field(root, "Address shown on the P4, e.g. 192.168.1.50");
+        host = field(root, "P4 address (leave empty to search)");
         pin = field(root, "PIN shown on the P4");
         pin.setInputType(2);
         button(root, "Connect", v -> connect());
@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(66)});
         button(root, "Send", v -> queue());
         setContentView(root);
-        mode.setOnCheckedChangeListener((g, id) -> { base = null; host.setText(prefs.getString(key(), "")); status.setText("Press Connect"); });
+        mode.setOnCheckedChangeListener((g, id) -> { base = null; host.setText(prefs.getString(key(), "")); host.setVisibility(usb.isChecked() ? View.GONE : View.VISIBLE); status.setText("Press Connect"); });
         mode.check(prefs.getBoolean("usb", false) ? usb.getId() : eth.getId());
         for (String line : prefs.getString("history", "").split("\n")) keep(line);
         pending = prefs.getString("pending", null);
@@ -58,9 +58,67 @@ public class MainActivity extends Activity {
     private void button(LinearLayout r, String text, View.OnClickListener l) {
         Button x = new Button(this); x.setText(text); x.setOnClickListener(l); r.addView(x);
     }
+    /* DISCOVER-START */
+    static String discover(String names) throws Exception {
+        for (java.net.NetworkInterface n : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+            if (!n.isUp() || !n.getName().matches(names)) continue;
+            for (java.net.InetAddress a : java.util.Collections.list(n.getInetAddresses())) {
+                if (!(a instanceof java.net.Inet4Address)) continue;
+                String own = a.getHostAddress(), net = own.substring(0, own.lastIndexOf('.') + 1);
+                String found = scan(net, own, 8080);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+    static String scan(String net, String own, int port) throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(32);
+        java.util.concurrent.CompletionService<String> done = new java.util.concurrent.ExecutorCompletionService<>(pool);
+        for (int i = 1; i < 255; i++) {
+            String ip = net + i;
+            done.submit(() -> !ip.equals(own) && isBoard(ip, port) ? ip : null);
+        }
+        try {
+            for (int i = 1; i < 255; i++) {
+                String ip = done.take().get();
+                if (ip != null) return ip;
+            }
+            return null;
+        } finally { pool.shutdownNow(); }
+    }
+    static boolean isBoard(String ip, int port) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("http://" + ip + ":" + port + "/").openConnection(java.net.Proxy.NO_PROXY);
+            c.setConnectTimeout(700);
+            c.setReadTimeout(2000);
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                String line = r.readLine();
+                return line != null && line.contains("<title>AetherChat");
+            } finally { c.disconnect(); }
+        } catch (Exception e) { return false; }
+    }
+    /* DISCOVER-END */
+    private void search(String p) {
+        boolean u = usb.isChecked();
+        status.setText("Searching for the P4...");
+        new Thread(() -> {
+            String found = null;
+            try { found = discover(u ? "(rndis|usb|ncm).*" : "(wlan|eth).*"); } catch (Exception e) { }
+            String ip = found;
+            ui.post(() -> {
+                if (u != usb.isChecked()) return;
+                if (ip == null) { status.setText(u ? "P4 not found. Is USB tethering on and the P4 app open?" : "P4 not found. Type the address shown on the P4"); return; }
+                host.setText(ip);
+                code = p; ack = 0; base = "http://" + ip + ":8080";
+                status.setText("Found " + ip + ", connecting...");
+            });
+        }).start();
+    }
     private void connect() {
         String h = host.getText().toString().trim(), p = pin.getText().toString().trim();
-        if (!Chat.local(h) || p.length() != 6) { status.setText("Enter a local IP address and the 6-digit PIN"); return; }
+        if (p.length() != 6) { status.setText("Enter the 6-digit PIN shown on the P4"); return; }
+        if (usb.isChecked() || h.isEmpty()) { base = null; search(p); return; }
+        if (!Chat.local(h)) { status.setText("That is not a local IP address"); return; }
         prefs.edit().putString(key(), h).putBoolean("usb", usb.isChecked()).apply();
         code = p; ack = 0; base = "http://" + h + ":8080";
         status.setText("Connecting...");
